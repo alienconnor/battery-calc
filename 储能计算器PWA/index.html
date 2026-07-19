@@ -1,0 +1,1869 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1a73e8">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="储能计算器">
+<title>陕西省独立储能电站成本收益计算器</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+/* 隐藏平台注入的水印/标识 */
+div[class*="coze"], div[class*="watermark"], div[class*="powered"], div[class*="made-by"], div[class*="brand"],
+div[id*="coze"], div[id*="watermark"], div[id*="powered"],
+a[class*="coze"], a[class*="watermark"], a[class*="powered"],
+iframe[class*="coze"], iframe[id*="coze-logo"] {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    width: 0 !important;
+    height: 0 !important;
+    pointer-events: none !important;
+}
+
+body { 
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+    background: #f5f7fa;
+    color: #333;
+    font-size: 14px;
+    line-height: 1.5;
+    padding-bottom: 20px;
+}
+
+/* 顶部标题 */
+.header {
+    background: linear-gradient(135deg, #1a73e8, #0d47a1);
+    color: #fff;
+    padding: 8px 16px 6px;
+    text-align: center;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 44px;
+    box-sizing: border-box;
+    z-index: 100;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+.header h1 {
+    font-size: 15px;
+    font-weight: 600;
+    margin: 0;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.header .subtitle {
+    font-size: 11px;
+    opacity: 0.9;
+    line-height: 1.2;
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Tab切换 */
+.tabs {
+    display: flex;
+    background: #fff;
+    position: fixed;
+    top: 44px;
+    left: 0;
+    right: 0;
+    height: 42px;
+    box-sizing: border-box;
+    z-index: 99;
+    border-bottom: 1px solid #e8eaed;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+.tab {
+    flex: 1;
+    text-align: center;
+    padding: 12px 0;
+    font-size: 15px;
+    font-weight: 500;
+    color: #666;
+    cursor: pointer;
+    position: relative;
+    transition: all 0.3s;
+    line-height: 1;
+    box-sizing: border-box;
+    height: 42px;
+}
+.tab.active {
+    color: #1a73e8;
+    font-weight: 600;
+}
+.tab.active::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 40px;
+    height: 3px;
+    background: #1a73e8;
+    border-radius: 2px;
+}
+
+/* 页面内容 */
+.page {
+    display: none;
+    padding: 12px;
+    padding-top: 92px;
+}
+.page.active {
+    display: block;
+}
+
+/* 输入页面分组 */
+.group {
+    background: #fff;
+    border-radius: 10px;
+    margin-bottom: 12px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+.group-title {
+    background: #f0f4ff;
+    padding: 12px 16px;
+    font-size: 15px;
+    font-weight: 600;
+    color: #1a73e8;
+    border-left: 4px solid #1a73e8;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.group-title .count {
+    font-size: 12px;
+    font-weight: normal;
+    color: #888;
+    background: #e8eaed;
+    padding: 2px 8px;
+    border-radius: 10px;
+}
+
+/* 参数行 */
+.param-row {
+    display: flex;
+    align-items: center;
+    padding: 10px 16px;
+    border-bottom: 1px solid #f0f0f0;
+    gap: 10px;
+}
+.param-row:last-child {
+    border-bottom: none;
+}
+.param-name {
+    flex: 1;
+    font-size: 14px;
+    color: #333;
+    min-width: 0;
+    word-break: break-all;
+}
+.param-unit {
+    font-size: 12px;
+    color: #999;
+    flex-shrink: 0;
+    width: 60px;
+    text-align: right;
+}
+.param-input {
+    width: 110px;
+    flex-shrink: 0;
+    text-align: right;
+}
+.param-input input {
+    width: 100%;
+    padding: 6px 10px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    font-size: 14px;
+    text-align: right;
+    background: #fff;
+    color: #333;
+    outline: none;
+    transition: border-color 0.3s;
+}
+.param-input input:focus {
+    border-color: #1a73e8;
+}
+.param-input input.readonly {
+    background: #f5f5f5;
+    color: #888;
+    border-color: #eee;
+}
+.param-input input.formula {
+    background: #fff8e1;
+    color: #e65100;
+    border-color: #ffe082;
+}
+.param-type {
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    flex-shrink: 0;
+}
+.type-user { background: #e8f5e9; color: #2e7d32; }
+.type-formula { background: #fff3e0; color: #e65100; }
+.type-default { background: #e3f2fd; color: #1565c0; }
+.type-select { background: #f3e5f5; color: #7b1fa2; }
+
+
+/* 收益类分组（淡粉色背景） */
+.group.revenue-group {
+    background: #fff0f5;
+}
+.group.revenue-group .group-title {
+    background: #fdf2f8;
+    color: #be185d;
+    border-left-color: #ec4899;
+}
+.group.revenue-group .param-row {
+    background: #fff0f5;
+}
+
+/* 浅蓝色分组（系统基础参数、单位成本结构） */
+.group.light-blue-group {
+    background: #f0f7ff;
+}
+.group.light-blue-group .group-title {
+    background: #e3f0ff;
+    color: #1565c0;
+    border-left-color: #1976d2;
+}
+.group.light-blue-group .param-row {
+    background: #f0f7ff;
+}
+
+/* 浅绿色分组（建设期、经营期、银行融资、残值） */
+.group.light-green-group {
+    background: #f1f8f0;
+}
+.group.light-green-group .group-title {
+    background: #e3f1df;
+    color: #2e7d32;
+    border-left-color: #43a047;
+}
+.group.light-green-group .param-row {
+    background: #f1f8f0;
+}
+/* 备注说明 */
+.param-note {
+    padding: 8px 16px;
+    font-size: 12px;
+    color: #888;
+    background: #fafafa;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+/* 预设按钮 */
+.preset-btn {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: #1a73e8;
+    color: #fff;
+    padding: 12px 20px;
+    border-radius: 25px;
+    font-size: 14px;
+    font-weight: 500;
+    box-shadow: 0 4px 12px rgba(26, 115, 232, 0.4);
+    cursor: pointer;
+    z-index: 50;
+    border: none;
+    transition: all 0.3s;
+}
+.preset-btn:active {
+    transform: scale(0.95);
+}
+
+/* 一键计算按钮 */
+.calc-btn {
+    position: fixed;
+    bottom: 20px;
+    left: 20px;
+    background: linear-gradient(135deg, #e65100, #bf360c);
+    color: #fff;
+    padding: 12px 22px;
+    border-radius: 25px;
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: 0 4px 12px rgba(230, 81, 0, 0.45);
+    cursor: pointer;
+    z-index: 50;
+    border: none;
+    transition: all 0.3s;
+}
+.calc-btn:active {
+    transform: scale(0.95);
+}
+.calc-btn:hover {
+    box-shadow: 0 6px 16px rgba(230, 81, 0, 0.55);
+}
+
+/* 结果页面 */
+.kpi-cards {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+.kpi-card {
+    flex: 1;
+    background: #fff;
+    border-radius: 10px;
+    padding: 14px 10px;
+    text-align: center;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+.kpi-card .kpi-label {
+    font-size: 12px;
+    color: #666;
+    margin-bottom: 6px;
+}
+.kpi-card .kpi-value {
+    font-size: 20px;
+    font-weight: 700;
+    color: #1a73e8;
+}
+.kpi-card .kpi-unit {
+    font-size: 11px;
+    color: #999;
+    margin-top: 2px;
+}
+.kpi-card.positive .kpi-value { color: #2e7d32; }
+.kpi-card.warning .kpi-value { color: #f57c00; }
+.kpi-card.negative .kpi-value { color: #d32f2f; }
+
+/* 结果表格 */
+.result-section {
+    background: #fff;
+    border-radius: 10px;
+    margin-bottom: 12px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+.result-section-title {
+    padding: 12px 16px;
+    font-size: 15px;
+    font-weight: 600;
+    color: #1a73e8;
+    background: #f0f4ff;
+    border-left: 4px solid #1a73e8;
+}
+
+.table-wrapper {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+table.result-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    min-width: 600px;
+}
+table.result-table th,
+table.result-table td {
+    padding: 8px 6px;
+    text-align: right;
+    border-bottom: 1px solid #f0f0f0;
+    white-space: nowrap;
+}
+table.result-table th {
+    background: #fafafa;
+    font-weight: 600;
+    color: #555;
+    position: sticky;
+    top: 0;
+}
+table.result-table td:first-child,
+table.result-table th:first-child {
+    text-align: left;
+    position: sticky;
+    left: 0;
+    background: #fff;
+    z-index: 1;
+    font-weight: 500;
+    min-width: 120px;
+}
+table.result-table th:first-child {
+    background: #fafafa;
+    z-index: 2;
+}
+table.result-table tr.total-row td {
+    background: #f0f7ff;
+    font-weight: 600;
+    color: #1a73e8;
+}
+table.result-table tr.total-row td:first-child {
+    background: #f0f7ff;
+}
+table.result-table tr.highlight-row td {
+    background: #fff8e1;
+    font-weight: 600;
+}
+table.result-table tr.highlight-row td:first-child {
+    background: #fff8e1;
+}
+table.result-table .year-col {
+    width: 50px;
+}
+table.result-table .negative {
+    color: #d32f2f;
+}
+table.result-table .positive {
+    color: #2e7d32;
+}
+
+/* "包括："缩进行对齐 */
+.indent-label {
+    display: inline-block;
+    width: 72px;
+    text-align: right;
+    padding-right: 6px;
+    color: #666;
+    box-sizing: border-box;
+}
+
+/* 分类小标题行 */
+table.result-table tr.category-row td {
+    background: #f5f7fa !important;
+    color: #555;
+    font-weight: 600;
+    font-size: 12px;
+    padding: 6px 12px;
+    text-align: left;
+}
+
+/* 底部说明 */
+.footer-note {
+    padding: 16px;
+    text-align: center;
+    font-size: 11px;
+    color: #aaa;
+}
+
+/* 手机端优化 */
+@media (max-width: 480px) {
+    .param-input {
+        width: 90px;
+    }
+    .param-name {
+        font-size: 13px;
+    }
+    .kpi-card .kpi-value {
+        font-size: 18px;
+    }
+    table.result-table th,
+    table.result-table td {
+        padding: 6px 4px;
+        font-size: 11px;
+    }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+    <h1>陕西省独立储能电站</h1>
+    <div class="subtitle">成本收益测算计算器</div>
+</div>
+
+<div class="tabs">
+    <div class="tab active" onclick="switchTab('input')">参数设置</div>
+    <div class="tab" onclick="switchTab('result')">测算结果</div>
+</div>
+
+<!-- 输入页面 -->
+<div class="page active" id="page-input">
+    <!-- 系统基础参数 -->
+    <div class="group light-blue-group">
+        <div class="group-title">
+            <span>系统基础参数</span>
+            <span class="count">7项</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">系统功率</div>
+            <div class="param-unit">MW</div>
+            <div class="param-input"><input type="number" id="system_power" value="10" step="0.1"></div>
+            <span class="param-type type-user">用户填写</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">电池额定容量</div>
+            <div class="param-unit">MWh</div>
+            <div class="param-input"><input type="number" id="battery_capacity" value="40" step="1"></div>
+            <span class="param-type type-user">用户填写</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">储能时长</div>
+            <div class="param-unit">h</div>
+            <div class="param-input"><input type="text" id="storage_duration" class="formula" readonly></div>
+            <span class="param-type type-formula">公式计算</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">循环效率</div>
+            <div class="param-unit">%</div>
+            <div class="param-input"><input type="number" id="cycle_efficiency" value="70" step="1"></div>
+            <span class="param-type type-user">用户填写</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">DoD</div>
+            <div class="param-unit">%</div>
+            <div class="param-input"><input type="number" id="dod" value="100" step="1"></div>
+            <span class="param-type type-user">用户填写</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">设计寿命</div>
+            <div class="param-unit">年</div>
+            <div class="param-input"><input type="number" id="design_life" value="20" step="1"></div>
+            <span class="param-type type-user">用户填写</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">年等效满充放电次数</div>
+            <div class="param-unit">次</div>
+            <div class="param-input"><input type="number" id="annual_cycles" value="320" step="1"></div>
+            <span class="param-type type-user">用户填写</span>
+        </div>
+    </div>
+
+    <!-- 单位成本结构 -->
+    <div class="group light-blue-group">
+        <div class="group-title">
+            <span>单位成本结构</span>
+            <span class="count">6项</span>
+        </div>
+        <div class="param-note">以4h储能折合单价为计算基础，电解液随时长正比变化，电堆/BOP/PCS/土建按功率固定</div>
+        <div class="param-row">
+            <div class="param-name">钒电解液占比</div>
+            <div class="param-unit">%</div>
+            <div class="param-input"><input type="number" id="electrolyte_ratio" value="42" step="1"></div>
+            <span class="param-type type-default">默认数据</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">电堆占比</div>
+            <div class="param-unit">%</div>
+            <div class="param-input"><input type="number" id="stack_ratio" value="30" step="1"></div>
+            <span class="param-type type-default">默认数据</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">BOP平衡设备占比</div>
+            <div class="param-unit">%</div>
+            <div class="param-input"><input type="number" id="bop_ratio" value="13" step="1"></div>
+            <span class="param-type type-default">默认数据</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">PCS+电控占比</div>
+            <div class="param-unit">%</div>
+            <div class="param-input"><input type="number" id="pcs_ratio" value="8" step="1"></div>
+            <span class="param-type type-default">默认数据</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">土建安装占比</div>
+            <div class="param-unit">%</div>
+            <div class="param-input"><input type="number" id="civil_ratio" value="7" step="1"></div>
+            <span class="param-type type-default">默认数据</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">4h参考折合单价</div>
+            <div class="param-unit">元/Wh</div>
+            <div class="param-input"><input type="number" id="ref_price_4h" value="1.7" step="0.1"></div>
+            <span class="param-type type-default">默认数据</span>
+        </div>
+    </div>
+
+    <!-- 建设期成本 -->
+    <div class="group light-green-group">
+        <div class="group-title">
+            <span>建设期成本</span>
+            <span class="count">8项</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">征地面积</div>
+            <div class="param-unit">亩</div>
+            <div class="param-input"><input type="number" id="land_area" value="40" step="1"></div>
+            <span class="param-type type-user">用户填写</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">地价</div>
+            <div class="param-unit">万元/亩</div>
+            <div class="param-input"><input type="number" id="land_price" value="0" step="0.1"></div>
+            <span class="param-type type-user">用户填写</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">征地费用</div>
+            <div class="param-unit">万元</div>
+            <div class="param-input"><input type="text" id="land_cost" class="formula" readonly></div>
+            <span class="param-type type-formula">公式计算</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">可研等资料费用</div>
+            <div class="param-unit">万元</div>
+            <div class="param-input"><input type="number" id="research_fee" value="50" step="1"></div>
+            <span class="param-type type-user">用户填写</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">建设周期</div>
+            <div class="param-unit">年</div>
+            <div class="param-input"><input type="number" id="build_period" value="0.5" step="0.1"></div>
+            <span class="param-type type-user">用户填写</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">折合单价</div>
+            <div class="param-unit">元/Wh</div>
+            <div class="param-input"><input type="text" id="unit_price" class="formula" readonly></div>
+            <span class="param-type type-formula">公式计算</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">本体总成本</div>
+            <div class="param-unit">万元</div>
+            <div class="param-input"><input type="text" id="total_body_cost" class="formula" readonly></div>
+            <span class="param-type type-formula">公式计算</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">建设期总成本</div>
+            <div class="param-unit">万元</div>
+            <div class="param-input"><input type="text" id="total_construction_cost" class="formula" readonly></div>
+            <span class="param-type type-formula">公式计算</span>
+        </div>
+    </div>
+
+    <!-- 经营期成本 -->
+    <div class="group light-green-group">
+        <div class="group-title">
+            <span>经营期成本</span>
+            <span class="count">12项</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">经营期限</div>
+            <div class="param-unit">年</div>
+            <div class="param-input"><input type="number" id="operation_years" value="20" step="1"></div>
+            <span class="param-type type-user">用户填写</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">土地租金</div>
+            <div class="param-unit">万元/年</div>
+            <div class="param-input"><input type="number" id="land_rent" value="0" step="0.1"></div>
+            <span class="param-type type-user">用户填写</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">贴现率</div>
+            <div class="param-unit">%</div>
+            <div class="param-input"><input type="number" id="discount_rate" value="4" step="0.1"></div>
+            <span class="param-type type-user">用户填写</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">运维费率</div>
+            <div class="param-unit">%</div>
+            <div class="param-input"><input type="number" id="om_rate" value="1" step="0.1"></div>
+            <span class="param-type type-user">用户填写</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">每年运维费用</div>
+            <div class="param-unit">万元/年</div>
+            <div class="param-input"><input type="text" id="annual_om_cost" class="formula" readonly></div>
+            <span class="param-type type-formula">公式计算</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">总运维费用</div>
+            <div class="param-unit">万元</div>
+            <div class="param-input"><input type="text" id="total_om_cost" class="formula" readonly></div>
+            <span class="param-type type-formula">公式计算</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">保险费率</div>
+            <div class="param-unit">%</div>
+            <div class="param-input"><input type="number" id="insurance_rate" value="0.1" step="0.01"></div>
+            <span class="param-type type-user">用户填写</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">总保险费</div>
+            <div class="param-unit">万元</div>
+            <div class="param-input"><input type="text" id="total_insurance" class="formula" readonly></div>
+            <span class="param-type type-formula">公式计算</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">其他费用</div>
+            <div class="param-unit">万元</div>
+            <div class="param-input"><input type="number" id="other_cost" value="0" step="1"></div>
+            <span class="param-type type-user">用户填写</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">经营期总成本</div>
+            <div class="param-unit">万元</div>
+            <div class="param-input"><input type="text" id="total_operation_cost" class="formula" readonly></div>
+            <span class="param-type type-formula">公式计算</span>
+        </div>
+    </div>
+
+    <!-- 银行融资部分 -->
+    <div class="group light-green-group">
+        <div class="group-title">
+            <span>银行融资部分</span>
+            <span class="count">7项</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">贷款比例</div>
+            <div class="param-unit">%</div>
+            <div class="param-input"><input type="number" id="loan_ratio" value="80" step="5"></div>
+            <span class="param-type type-user">用户填写</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">贷款年限</div>
+            <div class="param-unit">年</div>
+            <div class="param-input"><input type="number" id="loan_years" value="10" step="1"></div>
+            <span class="param-type type-user">用户填写</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">年利率</div>
+            <div class="param-unit">%</div>
+            <div class="param-input"><input type="number" id="annual_rate" value="3.2" step="0.1"></div>
+            <span class="param-type type-user">用户填写</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">年金系数</div>
+            <div class="param-unit">/</div>
+            <div class="param-input"><input type="text" id="annuity_factor" class="formula" readonly></div>
+            <span class="param-type type-formula">公式计算</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">每年还款额</div>
+            <div class="param-unit">万元</div>
+            <div class="param-input"><input type="text" id="annual_payment" class="formula" readonly></div>
+            <span class="param-type type-formula">公式计算</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">生命周期还款额</div>
+            <div class="param-unit">万元</div>
+            <div class="param-input"><input type="text" id="total_payment" class="formula" readonly></div>
+            <span class="param-type type-formula">公式计算</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">总资金成本</div>
+            <div class="param-unit">万元</div>
+            <div class="param-input"><input type="text" id="total_financing_cost" class="formula" readonly></div>
+            <span class="param-type type-formula">公式计算</span>
+        </div>
+    </div>
+
+    <!-- 残值部分 -->
+    <div class="group light-green-group">
+        <div class="group-title">
+            <span>残值部分</span>
+            <span class="count">8项</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">电解液残值率</div>
+            <div class="param-unit">%</div>
+            <div class="param-input"><input type="number" id="electrolyte_salvage_rate" value="70" step="5"></div>
+            <span class="param-type type-default">默认数据</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">电堆残值率</div>
+            <div class="param-unit">%</div>
+            <div class="param-input"><input type="number" id="stack_salvage_rate" value="8" step="1"></div>
+            <span class="param-type type-default">默认数据</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">BOP平衡设备残值率</div>
+            <div class="param-unit">%</div>
+            <div class="param-input"><input type="number" id="bop_salvage_rate" value="15" step="1"></div>
+            <span class="param-type type-default">默认数据</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">PCS+电控残值率</div>
+            <div class="param-unit">%</div>
+            <div class="param-input"><input type="number" id="pcs_salvage_rate" value="5" step="1"></div>
+            <span class="param-type type-default">默认数据</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">土建安装残值率</div>
+            <div class="param-unit">%</div>
+            <div class="param-input"><input type="number" id="civil_salvage_rate" value="2" step="1"></div>
+            <span class="param-type type-default">默认数据</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">功率侧残值</div>
+            <div class="param-unit">万元</div>
+            <div class="param-input"><input type="text" id="power_side_salvage" class="formula" readonly></div>
+            <span class="param-type type-formula">公式计算</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">容量侧残值</div>
+            <div class="param-unit">万元</div>
+            <div class="param-input"><input type="text" id="capacity_side_salvage" class="formula" readonly></div>
+            <span class="param-type type-formula">公式计算</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">总残值金额</div>
+            <div class="param-unit">万元</div>
+            <div class="param-input"><input type="text" id="total_salvage" class="formula" readonly></div>
+            <span class="param-type type-formula">公式计算</span>
+        </div>
+    </div>
+
+    <!-- 现货类 -->
+    <div class="group revenue-group">
+        <div class="group-title">
+            <span>现货类</span>
+            <span class="count">13项</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">年放电量</div>
+            <div class="param-unit">MWh</div>
+            <div class="param-input"><input type="text" id="annual_discharge" class="formula" readonly></div>
+            <span class="param-type type-formula">公式计算</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">年充电量</div>
+            <div class="param-unit">MWh</div>
+            <div class="param-input"><input type="text" id="annual_charge" class="formula" readonly></div>
+            <span class="param-type type-formula">公式计算</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">参与现货放电量</div>
+            <div class="param-unit">MWh</div>
+            <div class="param-input"><input type="text" id="spot_discharge" class="formula" readonly></div>
+            <span class="param-type type-formula">公式计算</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">充电单价</div>
+            <div class="param-unit">元/KWh</div>
+            <div class="param-input"><input type="text" id="charge_price" class="formula" readonly></div>
+            <span class="param-type type-formula">公式计算</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">&nbsp;&nbsp;代理购电</div>
+            <div class="param-unit">元/KWh</div>
+            <div class="param-input"><input type="number" id="proxy_price" value="0.259800" step="0.000001"></div>
+            <span class="param-type type-user">用户填写</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">&nbsp;&nbsp;线损折价</div>
+            <div class="param-unit">元/KWh</div>
+            <div class="param-input"><input type="number" id="line_loss_price" value="0.011600" step="0.000001"></div>
+            <span class="param-type type-user">用户填写</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">&nbsp;&nbsp;运行费</div>
+            <div class="param-unit">元/KWh</div>
+            <div class="param-input"><input type="number" id="operation_fee" value="0.099800" step="0.000001"></div>
+            <span class="param-type type-user">用户填写</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">&nbsp;&nbsp;输配电价+政府基金</div>
+            <div class="param-unit">元/KWh</div>
+            <div class="param-input"><input type="number" id="grid_fee" value="0.000000" step="0.000001"></div>
+            <span class="param-type type-user">用户填写</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">充电总成本</div>
+            <div class="param-unit">万元/年</div>
+            <div class="param-input"><input type="text" id="total_charge_cost" class="formula" readonly></div>
+            <span class="param-type type-formula">公式计算</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">放电单价</div>
+            <div class="param-unit">元/KWh</div>
+            <div class="param-input"><input type="number" id="discharge_price" value="0.800000" step="0.000001"></div>
+            <span class="param-type type-user">用户填写</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">放电总收益</div>
+            <div class="param-unit">万元/年</div>
+            <div class="param-input"><input type="text" id="total_discharge_revenue" class="formula" readonly></div>
+            <span class="param-type type-formula">公式计算</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">平均价差</div>
+            <div class="param-unit">元/KWh</div>
+            <div class="param-input"><input type="text" id="avg_price_diff" class="formula" readonly></div>
+            <span class="param-type type-formula">公式计算</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">现货收益金额</div>
+            <div class="param-unit">万元</div>
+            <div class="param-input"><input type="text" id="spot_profit" class="formula" readonly></div>
+            <span class="param-type type-formula">公式计算</span>
+        </div>
+    </div>
+
+    <!-- 容量类 -->
+    <div class="group revenue-group">
+        <div class="group-title">
+            <span>容量类</span>
+            <span class="count">4项</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">容量电价标准</div>
+            <div class="param-unit">kw·年</div>
+            <div class="param-input"><input type="number" id="capacity_price" value="165" step="1"></div>
+            <span class="param-type type-default">默认数据</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">净负荷高峰持续时长</div>
+            <div class="param-unit">h</div>
+            <div class="param-input"><input type="number" id="peak_duration" value="6" step="0.5"></div>
+            <span class="param-type type-default">默认数据</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">可靠容量系数</div>
+            <div class="param-unit">%</div>
+            <div class="param-input"><input type="text" id="reliability_coeff" class="formula" readonly></div>
+            <span class="param-type type-formula">公式计算</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">容量收益金额</div>
+            <div class="param-unit">万元</div>
+            <div class="param-input"><input type="text" id="capacity_revenue" class="formula" readonly></div>
+            <span class="param-type type-formula">公式计算</span>
+        </div>
+    </div>
+
+    <!-- 辅助服务类 -->
+    <div class="group revenue-group">
+        <div class="group-title">
+            <span>辅助服务类</span>
+            <span class="count">4项</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">日调节里程</div>
+            <div class="param-unit">MW</div>
+            <div class="param-input"><input type="number" id="daily_mileage" value="2000" step="100"></div>
+            <span class="param-type type-user">用户填写</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">出清价格</div>
+            <div class="param-unit">元</div>
+            <div class="param-input"><input type="number" id="clearing_price" value="10" step="1"></div>
+            <span class="param-type type-user">用户填写</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">k调频性能系数</div>
+            <div class="param-unit">/</div>
+            <div class="param-input"><input type="number" id="k_factor" value="1.6" step="0.1"></div>
+            <span class="param-type type-user">用户填写</span>
+        </div>
+        <div class="param-row">
+            <div class="param-name">辅助服务收益金额</div>
+            <div class="param-unit">万元</div>
+            <div class="param-input"><input type="text" id="aux_revenue" class="formula" readonly></div>
+            <span class="param-type type-formula">公式计算</span>
+        </div>
+    </div>
+
+    <div style="height: 70px;"></div>
+</div>
+
+<!-- 结果页面 -->
+<div class="page" id="page-result">
+    <!-- 空状态提示 -->
+    <div id="empty-tip" style="text-align:center; padding:80px 20px; color:#999;">
+        <div style="font-size:48px; margin-bottom:16px;">📊</div>
+        <div style="font-size:16px; color:#666; margin-bottom:8px;">请在参数设置页填写数据</div>
+        <div style="font-size:14px;">点击左下角「一键计算」查看结果</div>
+    </div>
+    <div id="result-content" style="display:none;">
+    <!-- KPI卡片 -->
+    <div class="kpi-cards">
+        <div class="kpi-card" id="kpi-npv">
+            <div class="kpi-label">总净现值 NPV</div>
+            <div class="kpi-value" id="kpi-npv-val">-</div>
+            <div class="kpi-unit">万元</div>
+        </div>
+        <div class="kpi-card" id="kpi-irr">
+            <div class="kpi-label">内部收益率 IRR</div>
+            <div class="kpi-value" id="kpi-irr-val">-</div>
+            <div class="kpi-unit">%</div>
+        </div>
+        <div class="kpi-card" id="kpi-payback">
+            <div class="kpi-label">投资回收期</div>
+            <div class="kpi-value" id="kpi-payback-val">-</div>
+            <div class="kpi-unit">年</div>
+        </div>
+    </div>
+
+    <!-- 运营期收支明细表 -->
+    <div class="result-section">
+        <div class="result-section-title">运营期收支明细表（单位：万元）</div>
+        <div class="table-wrapper">
+            <table class="result-table" id="detail-table">
+                <thead>
+                    <tr>
+                        <th>指标</th>
+                        <th class="year-col">第0年</th>
+                        <th class="year-col">第1年</th>
+                        <th class="year-col">第2年</th>
+                        <th class="year-col">第3年</th>
+                        <th class="year-col">第4年</th>
+                        <th class="year-col">第5年</th>
+                        <th class="year-col">第6年</th>
+                        <th class="year-col">第7年</th>
+                        <th class="year-col">第8年</th>
+                        <th class="year-col">第9年</th>
+                        <th class="year-col">第10年</th>
+                        <th class="year-col">第11年</th>
+                        <th class="year-col">第12年</th>
+                        <th class="year-col">第13年</th>
+                        <th class="year-col">第14年</th>
+                        <th class="year-col">第15年</th>
+                        <th class="year-col">第16年</th>
+                        <th class="year-col">第17年</th>
+                        <th class="year-col">第18年</th>
+                        <th class="year-col">第19年</th>
+                        <th class="year-col">第20年</th>
+                        <th>合计</th>
+                    </tr>
+                </thead>
+                <tbody id="detail-body">
+                    <!-- 动态生成 -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="footer-note">
+        计算公式与Excel完全一致 | 数据仅供参考，以实际项目为准
+    </div>
+    </div><!-- end result-content -->
+</div>
+
+<button class="preset-btn" onclick="resetPreset()">预设数值</button>
+<button class="calc-btn" onclick="doCalculate()">⚡ 一键计算</button>
+
+<script>
+// ========== 默认值配置 ==========
+const DEFAULT_VALUES = {
+    system_power: 10,
+    battery_capacity: 40,
+    cycle_efficiency: 70,
+    dod: 100,
+    design_life: 20,
+    annual_cycles: 320,
+    electrolyte_ratio: 42,
+    stack_ratio: 30,
+    bop_ratio: 13,
+    pcs_ratio: 8,
+    civil_ratio: 7,
+    ref_price_4h: 1.7,
+    land_area: 40,
+    land_price: 0,
+    research_fee: 50,
+    build_period: 0.5,
+    operation_years: 20,
+    land_rent: 0,
+    discount_rate: 4,
+    om_rate: 1,
+    insurance_rate: 0.1,
+    other_cost: 0,
+    loan_ratio: 80,
+    loan_years: 10,
+    annual_rate: 3.2,
+    electrolyte_salvage_rate: 70,
+    stack_salvage_rate: 8,
+    bop_salvage_rate: 15,
+    pcs_salvage_rate: 5,
+    civil_salvage_rate: 2,
+    proxy_price: "0.259800",
+    line_loss_price: "0.011600",
+    operation_fee: "0.099800",
+    grid_fee: "0.000000",
+    discharge_price: "0.800000",
+    capacity_price: 165,
+    peak_duration: 6,
+    daily_mileage: 2000,
+    clearing_price: 10,
+    k_factor: 1.6
+};
+
+// ========== 获取输入值 ==========
+// 百分比字段列表（输入框显示百分数值，内部计算用小数）
+const PERCENT_FIELDS = [
+    'cycle_efficiency', 'dod',
+    'electrolyte_ratio', 'stack_ratio', 'bop_ratio', 'pcs_ratio', 'civil_ratio',
+    'discount_rate', 'om_rate', 'insurance_rate',
+    'loan_ratio', 'annual_rate',
+    'electrolyte_salvage_rate', 'stack_salvage_rate', 'bop_salvage_rate',
+    'pcs_salvage_rate', 'civil_salvage_rate'
+];
+
+function getVal(id) {
+    const el = document.getElementById(id);
+    if (!el) return 0;
+    if (el.tagName === 'SELECT') return el.value;
+    let v = parseFloat(el.value);
+    if (isNaN(v)) v = 0;
+    // 百分比字段：输入框显示百分数值（如70表示70%），内部计算时除以100转为小数
+    if (PERCENT_FIELDS.includes(id)) {
+        v = v / 100;
+    }
+    return v;
+}
+
+function setVal(id, value, decimals) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (decimals !== undefined) {
+        el.value = Number(value).toFixed(decimals);
+    } else {
+        el.value = value;
+    }
+}
+
+// ========== Tab切换 ==========
+function switchTab(tab) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    
+    if (tab === 'input') {
+        document.querySelectorAll('.tab')[0].classList.add('active');
+        document.getElementById('page-input').classList.add('active');
+    } else {
+        document.querySelectorAll('.tab')[1].classList.add('active');
+        document.getElementById('page-result').classList.add('active');
+    }
+}
+
+// ========== 重置预设 ==========
+function resetPreset() {
+    if (!confirm('确定要恢复为默认预设数值吗？')) return;
+    for (const key in DEFAULT_VALUES) {
+        const el = document.getElementById(key);
+        if (el) {
+            if (el.tagName === 'SELECT') {
+                el.value = DEFAULT_VALUES[key];
+            } else {
+                el.value = DEFAULT_VALUES[key];
+            }
+        }
+    }
+    calculateAll();
+}
+
+// ========== 格式化数字 ==========
+function fmt(num, decimals) {
+    if (num === null || num === undefined || isNaN(num)) return '-';
+    decimals = decimals || 2;
+    return Number(num).toFixed(decimals);
+}
+
+function fmtClass(num) {
+    if (num === null || num === undefined || isNaN(num)) return '';
+    return num >= 0 ? 'positive' : 'negative';
+}
+
+// ========== 主计算函数 ==========
+let calcData = {};
+
+function calculateAll() {
+    // ===== Sheet1 公式计算 =====
+    
+    // 系统基础参数
+    const system_power = getVal('system_power');
+    const battery_capacity = getVal('battery_capacity');
+    const cycle_efficiency = getVal('cycle_efficiency');
+    const dod = getVal('dod');
+    const annual_cycles = getVal('annual_cycles');
+    
+    // D5 储能时长 = D4/D3
+    const storage_duration = battery_capacity / system_power;
+    setVal('storage_duration', storage_duration.toFixed(2));
+    
+    // 单位成本结构
+    const electrolyte_ratio = getVal('electrolyte_ratio');
+    const stack_ratio = getVal('stack_ratio');
+    const bop_ratio = getVal('bop_ratio');
+    const pcs_ratio = getVal('pcs_ratio');
+    const civil_ratio = getVal('civil_ratio');
+    const ref_price_4h = getVal('ref_price_4h');
+    
+    // 建设期成本
+    const land_area = getVal('land_area');
+    const land_price = getVal('land_price');
+    const research_fee = getVal('research_fee');
+    
+    // D22 征地费用 = D20*D21
+    const land_cost = land_area * land_price;
+    setVal('land_cost', land_cost.toFixed(2));
+    
+    // D25 折合单价
+    const unit_price = (ref_price_4h * 4000 * electrolyte_ratio / 4 * storage_duration +
+        ref_price_4h * 4000 * stack_ratio +
+        ref_price_4h * 4000 * bop_ratio +
+        ref_price_4h * 4000 * pcs_ratio +
+        ref_price_4h * 4000 * civil_ratio) / (1000 * storage_duration);
+    setVal('unit_price', unit_price.toFixed(4));
+    
+    // D26 本体总成本 = D25*D4*1000000/10000
+    const total_body_cost = unit_price * battery_capacity * 1000000 / 10000;
+    setVal('total_body_cost', total_body_cost.toFixed(2));
+    
+    // D27 建设期总成本 = D26+D23+D22
+    const total_construction_cost = total_body_cost + research_fee + land_cost;
+    setVal('total_construction_cost', total_construction_cost.toFixed(2));
+    
+    // 经营期成本
+    const operation_years = getVal('operation_years');
+    const land_rent = getVal('land_rent');
+    const discount_rate = getVal('discount_rate');
+    const om_rate = getVal('om_rate');
+    const insurance_rate = getVal('insurance_rate');
+    const other_cost = getVal('other_cost');
+    const battery_replace_cost = getVal('battery_replace_cost');
+    
+    // D34 每年运维费用 = D26*D33
+    const annual_om_cost = total_body_cost * om_rate;
+    setVal('annual_om_cost', annual_om_cost.toFixed(2));
+    
+    // D35 总运维费用 = D34*D30
+    const total_om_cost = annual_om_cost * operation_years;
+    setVal('total_om_cost', total_om_cost.toFixed(2));
+    
+    // D37 总保险费 = D26*D36
+    const total_insurance = total_body_cost * insurance_rate;
+    setVal('total_insurance', total_insurance.toFixed(2));
+    
+    // D41 经营期总成本 = D30*D31+D35+D37+D38+D40
+    const total_operation_cost = operation_years * land_rent + total_om_cost + total_insurance + other_cost + battery_replace_cost;
+    setVal('total_operation_cost', total_operation_cost.toFixed(2));
+    
+    // 银行融资
+    const loan_ratio = getVal('loan_ratio');
+    const loan_years = getVal('loan_years');
+    const annual_rate = getVal('annual_rate');
+    
+    // D47 年金系数 = (r*(1+r)^n) / ((1+r)^n - 1)
+    let annuity_factor = 0;
+    if (annual_rate > 0) {
+        annuity_factor = (annual_rate * Math.pow(1 + annual_rate, loan_years)) / 
+                          (Math.pow(1 + annual_rate, loan_years) - 1);
+    } else {
+        annuity_factor = 1 / loan_years;
+    }
+    setVal('annuity_factor', annuity_factor.toFixed(6));
+    
+    // D48 每年还款额 = D26*D44*D47
+    const annual_payment = total_body_cost * loan_ratio * annuity_factor;
+    setVal('annual_payment', annual_payment.toFixed(2));
+    
+    // D49 生命周期还款额 = D48*D45
+    const total_payment = annual_payment * loan_years;
+    setVal('total_payment', total_payment.toFixed(2));
+    
+    // D50 总资金成本 = D49 - D26*D44
+    const total_financing_cost = total_payment - total_body_cost * loan_ratio;
+    setVal('total_financing_cost', total_financing_cost.toFixed(2));
+    
+    // 残值
+    const electrolyte_salvage_rate = getVal('electrolyte_salvage_rate');
+    const stack_salvage_rate = getVal('stack_salvage_rate');
+    const bop_salvage_rate = getVal('bop_salvage_rate');
+    const pcs_salvage_rate = getVal('pcs_salvage_rate');
+    const civil_salvage_rate = getVal('civil_salvage_rate');
+    
+    // D59 功率侧残值
+    const power_side_salvage = total_body_cost * stack_ratio * stack_salvage_rate +
+        total_body_cost * bop_ratio * bop_salvage_rate +
+        total_body_cost * pcs_ratio * pcs_salvage_rate +
+        total_body_cost * civil_ratio * civil_salvage_rate;
+    setVal('power_side_salvage', power_side_salvage.toFixed(2));
+    
+    // D60 容量侧残值 = (D26*D12/4)*D5*D54
+    const capacity_side_salvage = (total_body_cost * electrolyte_ratio / 4) * storage_duration * electrolyte_salvage_rate;
+    setVal('capacity_side_salvage', capacity_side_salvage.toFixed(2));
+    
+    // D61 总残值金额
+    const total_salvage = power_side_salvage + capacity_side_salvage;
+    setVal('total_salvage', total_salvage.toFixed(2));
+    
+    // 现货类
+    const proxy_price = getVal('proxy_price');
+    const line_loss_price = getVal('line_loss_price');
+    const operation_fee = getVal('operation_fee');
+    const grid_fee = getVal('grid_fee');
+    const discharge_price = getVal('discharge_price');
+    
+    // D67 年放电量 = D4*D9*D6*D7
+    const annual_discharge = battery_capacity * annual_cycles * cycle_efficiency * dod;
+    setVal('annual_discharge', annual_discharge.toFixed(0));
+    
+    // D68 年充电量 = D4*D7*D9
+    const annual_charge = battery_capacity * dod * annual_cycles;
+    setVal('annual_charge', annual_charge.toFixed(0));
+    
+    // D69 参与现货放电量 = D67*100%
+    const spot_discharge = annual_discharge * 1.0;
+    setVal('spot_discharge', spot_discharge.toFixed(0));
+    
+    // D71 充电单价 = SUM(D72:D75)
+    const charge_price = proxy_price + line_loss_price + operation_fee + grid_fee;
+    setVal('charge_price', charge_price.toFixed(6));
+    
+    // D70 充电总成本 = D68*1000*D71/10000
+    const total_charge_cost = charge_price * annual_charge * 1000 / 10000;
+    setVal('total_charge_cost', total_charge_cost.toFixed(3));
+    
+    // D77 放电总收益 = D76*D69*1000/10000
+    const total_discharge_revenue = discharge_price * spot_discharge * 1000 / 10000;
+    setVal('total_discharge_revenue', total_discharge_revenue.toFixed(2));
+    
+    // D78 平均价差 = D76 - D71
+    const avg_price_diff = discharge_price - charge_price;
+    setVal('avg_price_diff', avg_price_diff.toFixed(4));
+    
+    // D79 现货收益金额 = D77 - D70
+    const spot_profit = total_discharge_revenue - total_charge_cost;
+    setVal('spot_profit', spot_profit.toFixed(3));
+    
+    // 容量类
+    const capacity_price = getVal('capacity_price');
+    const peak_duration = getVal('peak_duration');
+    
+    // D85 可靠容量系数 = D5/D84
+    const reliability_coeff = storage_duration / peak_duration;
+    setVal('reliability_coeff', reliability_coeff.toFixed(4));
+    
+    // D86 容量收益 = (D3*1000*D83*D85)/10000
+    const capacity_revenue = (system_power * 1000 * capacity_price * reliability_coeff) / 10000;
+    setVal('capacity_revenue', capacity_revenue.toFixed(2));
+    
+    // 辅助服务类
+    const daily_mileage = getVal('daily_mileage');
+    const clearing_price = getVal('clearing_price');
+    const k_factor = getVal('k_factor');
+    
+    // D93 辅助服务收益 = (D90*D91*D92*D9)/10000
+    const aux_revenue = (daily_mileage * clearing_price * k_factor * annual_cycles) / 10000;
+    setVal('aux_revenue', aux_revenue.toFixed(2));
+    
+    // ===== Sheet2 运营期明细 =====
+    
+    // 自有本金 = 征地费用 + 可研费 + 本体总成本*(1-贷款比例)
+    const equity_principal = land_cost + research_fee + total_body_cost * (1 - loan_ratio);
+    // 贷款本金 = 本体总成本 * 贷款比例
+    const loan_principal = total_body_cost * loan_ratio;
+    
+    // 计算20年数据
+    const years = 20;
+    const data = {
+        spot_revenue: [],
+        capacity_revenue_arr: [],
+        aux_revenue_arr: [],
+        annual_revenue: [],
+        power_salvage: [],
+        capacity_salvage: [],
+        annual_salvage: [],
+        land_rent_arr: [],
+        om_cost: [],
+        insurance: [],
+        other_cost_arr: [],
+        annual_op_cost: [],
+        interest_payment: [],
+        principal_payment: [],
+        cumulative_principal: [],
+        annual_debt_service: [],
+        project_profit: [],
+        cash_inflow: [],
+        cash_outflow: [],
+        cash_outflow_op_cost: [],
+        cash_outflow_debt: [],
+        net_cash_flow: [],
+        cumulative_net_cf: [],
+        discount_rate_arr: [],
+        annual_npv: []
+    };
+    
+    let cumulative_principal = 0;
+    
+    for (let yr = 0; yr <= years; yr++) {
+        // 收益
+        if (yr === 0) {
+            data.spot_revenue.push(null);
+            data.capacity_revenue_arr.push(null);
+            data.aux_revenue_arr.push(null);
+            data.annual_revenue.push(null);
+        } else {
+            const spot_r = spot_profit;
+            // 容量收益只有前3年
+            const cap_r = yr <= 3 ? capacity_revenue : 0;
+            const aux_r = aux_revenue;
+            const ann_r = 0.7 * spot_r + 0.3 * aux_r + cap_r;
+            
+            data.spot_revenue.push(spot_r);
+            data.capacity_revenue_arr.push(cap_r);
+            data.aux_revenue_arr.push(aux_r);
+            data.annual_revenue.push(ann_r);
+        }
+        
+        // 残值
+        if (yr === 0) {
+            data.power_salvage.push(null);
+            data.capacity_salvage.push(null);
+            data.annual_salvage.push(null);
+        } else if (yr === years) {
+            data.power_salvage.push(power_side_salvage);
+            data.capacity_salvage.push(capacity_side_salvage);
+            data.annual_salvage.push(power_side_salvage + capacity_side_salvage);
+        } else {
+            data.power_salvage.push(0);
+            data.capacity_salvage.push(0);
+            data.annual_salvage.push(0);
+        }
+        
+        // 运营成本
+        if (yr === 0) {
+            data.land_rent_arr.push(null);
+            data.om_cost.push(null);
+            data.insurance.push(null);
+            data.other_cost_arr.push(null);
+            data.annual_op_cost.push(null);
+        } else {
+            const lr = land_rent;
+            const om = annual_om_cost;
+            // 保险费只有第1年有
+            const ins = yr === 1 ? total_insurance : 0;
+            const oc = other_cost;
+            const aoc = lr + om + ins + oc;
+            
+            data.land_rent_arr.push(lr);
+            data.om_cost.push(om);
+            data.insurance.push(ins);
+            data.other_cost_arr.push(oc);
+            data.annual_op_cost.push(aoc);
+        }
+        
+        // 贷款本息
+        if (yr === 0) {
+            data.interest_payment.push(null);
+            data.principal_payment.push(null);
+            data.cumulative_principal.push(0);
+            data.annual_debt_service.push(null);
+        } else {
+            if (yr <= loan_years) {
+                const ads = annual_payment;
+                const ip = (loan_principal - cumulative_principal) * annual_rate;
+                const pp = ads - ip;
+                cumulative_principal += pp;
+                
+                data.annual_debt_service.push(ads);
+                data.interest_payment.push(ip);
+                data.principal_payment.push(pp);
+                data.cumulative_principal.push(cumulative_principal);
+            } else {
+                data.annual_debt_service.push(0);
+                data.interest_payment.push(0);
+                data.principal_payment.push(0);
+                data.cumulative_principal.push(cumulative_principal);
+            }
+        }
+        
+        // 项目利润 = 年收益 + 年残值 - 年运营费用 - 年本息合计
+        if (yr === 0) {
+            data.project_profit.push(null);
+        } else {
+            const pp = data.annual_revenue[yr] + data.annual_salvage[yr] - data.annual_op_cost[yr] - data.annual_debt_service[yr];
+            data.project_profit.push(pp);
+        }
+        
+        // 现金流
+        if (yr === 0) {
+            data.cash_inflow.push(null);
+            data.cash_outflow.push(null);
+            data.cash_outflow_op_cost.push(null);
+            data.cash_outflow_debt.push(null);
+            data.net_cash_flow.push(-equity_principal);
+        } else {
+            const ci = data.annual_revenue[yr] + data.annual_salvage[yr];
+            const co = data.annual_op_cost[yr] + data.annual_debt_service[yr];
+            const ncf = ci - co;
+            
+            data.cash_inflow.push(ci);
+            data.cash_outflow.push(co);
+            data.cash_outflow_op_cost.push(data.annual_op_cost[yr]);
+            data.cash_outflow_debt.push(data.annual_debt_service[yr]);
+            data.net_cash_flow.push(ncf);
+        }
+        
+        // 贴现率
+        if (yr === 0) {
+            data.discount_rate_arr.push(null);
+        } else {
+            data.discount_rate_arr.push(discount_rate);
+        }
+        
+        // 累计净现金流
+        if (yr === 0) {
+            data.cumulative_net_cf.push(data.net_cash_flow[yr]);
+        } else {
+            data.cumulative_net_cf.push(data.cumulative_net_cf[yr - 1] + data.net_cash_flow[yr]);
+        }
+        
+        // 年净现值
+        const npv_yr = data.net_cash_flow[yr] / Math.pow(1 + discount_rate, yr);
+        data.annual_npv.push(npv_yr);
+    }
+    
+    // 总NPV
+    const total_npv = data.annual_npv.reduce((a, b) => a + b, 0);
+    
+    // IRR - 二分法
+    function npvAtRate(rate) {
+        let total = 0;
+        for (let yr = 0; yr <= years; yr++) {
+            total += data.net_cash_flow[yr] / Math.pow(1 + rate, yr);
+        }
+        return total;
+    }
+    
+    let irr = 0;
+    let low = -0.5, high = 0.5;
+    for (let i = 0; i < 100; i++) {
+        const mid = (low + high) / 2;
+        const val = npvAtRate(mid);
+        if (Math.abs(val) < 1e-8) { irr = mid; break; }
+        if (val > 0) { low = mid; } else { high = mid; }
+    }
+    irr = (low + high) / 2;
+    
+    // 回收期
+    let payback = null;
+    for (let i = 1; i <= years; i++) {
+        if (data.cumulative_net_cf[i] >= 0 && data.cumulative_net_cf[i - 1] < 0) {
+            const prev = data.cumulative_net_cf[i - 1];
+            const curr = data.cumulative_net_cf[i];
+            payback = (i - 1) + Math.abs(prev) / (curr - prev);
+            break;
+        }
+    }
+    
+    // 保存计算数据
+    calcData = {
+        total_npv, irr, payback,
+        equity_principal, loan_principal, total_construction_cost,
+        total_salvage, discount_rate,
+        ...data
+    };
+    
+    // 更新UI
+    updateResultUI();
+}
+
+// ========== 更新结果页面UI ==========
+function updateResultUI() {
+    const d = calcData;
+    
+    // KPI卡片
+    document.getElementById('kpi-npv-val').textContent = fmt(d.total_npv, 2);
+    document.getElementById('kpi-irr-val').textContent = fmt(d.irr * 100, 2);
+    
+    if (d.payback !== null) {
+        const pbYears = Math.floor(d.payback);
+        const pbMonths = Math.round((d.payback - pbYears) * 12);
+        document.getElementById('kpi-payback-val').textContent = fmt(d.payback, 2);
+    } else {
+        document.getElementById('kpi-payback-val').textContent = '>20';
+    }
+    
+    // KPI颜色
+    const npvCard = document.getElementById('kpi-npv');
+    npvCard.className = 'kpi-card ' + (d.total_npv >= 0 ? 'positive' : 'negative');
+    
+    const irrCard = document.getElementById('kpi-irr');
+    const discount_rate = getVal('discount_rate');
+    irrCard.className = 'kpi-card ' + (d.irr >= discount_rate ? 'positive' : (d.irr >= 0 ? 'warning' : 'negative'));
+    
+    // 明细表
+    renderDetailTable();
+}
+
+// ========== 渲染明细表 ==========
+function renderDetailTable() {
+    const d = calcData;
+    const tbody = document.getElementById('detail-body');
+    
+    // 行定义完全对齐Excel Sheet2「运营期明细表」
+    const rows = [
+        // 一、运营期收支明细
+        { type: 'category', label: '一、运营期收支明细' },
+        
+        // 1、收益
+        { type: 'subcat', label: '1、收益' },
+        { label: '现货类收益（万元）', data: 'spot_revenue', decimals: 2, sumType: 'normal' },
+        { label: '容量类收益（万元）', data: 'capacity_revenue_arr', decimals: 2, sumType: 'normal' },
+        { label: '辅助服务类收益（万元）', data: 'aux_revenue_arr', decimals: 2, sumType: 'normal' },
+        { label: '年收益（万元）', data: 'annual_revenue', decimals: 2, sumType: 'normal', highlight: true },
+        
+        // 2、残值
+        { type: 'subcat', label: '2、残值' },
+        { label: '功率侧残值（万元）', data: 'power_salvage', decimals: 2, sumType: 'normal' },
+        { label: '容量侧残值（万元）', data: 'capacity_salvage', decimals: 2, sumType: 'normal' },
+        { label: '年残值（万元）', data: 'annual_salvage', decimals: 2, sumType: 'normal', highlight: true },
+        
+        // 3、运营成本
+        { type: 'subcat', label: '3、运营成本' },
+        { label: '土地租赁费用（万元)', data: 'land_rent_arr', decimals: 2, sumType: 'normal' },
+        { label: '运维费用(万元)', data: 'om_cost', decimals: 2, sumType: 'normal' },
+        { label: '保险费(万元)', data: 'insurance', decimals: 2, sumType: 'normal' },
+        { label: '其他费用(万元)', data: 'other_cost_arr', decimals: 2, sumType: 'normal' },
+        { label: '年运营费用(万元)', data: 'annual_op_cost', decimals: 2, sumType: 'normal', highlight: true },
+        
+        // 4、银行融资
+        { type: 'subcat', label: '4、银行融资' },
+        { label: '自有本金(万元)', data: 'equity_principal_data', decimals: 2, sumType: 'firstOnly' },
+        { label: '贷款本金(万元)', data: 'loan_principal_data', decimals: 2, sumType: 'firstOnly' },
+        { label: '本年付息(万元)', data: 'interest_payment', decimals: 2, sumType: 'normal' },
+        { label: '本年还本(万元)', data: 'principal_payment', decimals: 2, sumType: 'normal' },
+        { label: '累计还本(万元)', data: 'cumulative_principal', decimals: 2, sumType: 'lastOnly' },
+        { label: '年本息合计(万元)', data: 'annual_debt_service', decimals: 2, sumType: 'normal', highlight: true },
+        
+        // 5、项目利润
+        { type: 'subcat', label: '5、项目利润' },
+        { label: '项目利润(万元)', data: 'project_profit', decimals: 2, sumType: 'normal' },
+        
+        // 二、融资模式下收益分析
+        { type: 'category', label: '二、融资模式下收益分析' },
+        { type: 'subcat', label: '现金流与投资收益' },
+        { label: '现金流入(万元)', data: 'cash_inflow', decimals: 2, sumType: 'normal' },
+        { label: '现金流出(万元)', data: 'cash_outflow', decimals: 2, sumType: 'normal' },
+        { indentLabel: '包括：', label: '运营成本', data: 'cash_outflow_op_cost', decimals: 2, sumType: 'normal' },
+        { indentLabel: '', label: '贷款本息', data: 'cash_outflow_debt', decimals: 2, sumType: 'normal' },
+        { label: '年净现金流(万元)', data: 'net_cash_flow', decimals: 2, sumType: 'normal', highlight: true },
+        { label: '累计净现金流(万元)', data: 'cumulative_net_cf', decimals: 2, sumType: 'lastOnly' },
+        { label: '贴现率(%)', data: 'discount_rate_arr', decimals: 2, isPercent: true, sumType: 'none' },
+        { label: '年净现值NPV(万元)', data: 'annual_npv', decimals: 2, sumType: 'normal' },
+    ];
+    
+    // 准备自有本金和贷款本金的数据数组
+    d.equity_principal_data = [d.equity_principal];
+    d.loan_principal_data = [d.loan_principal];
+    for (let i = 1; i <= 20; i++) {
+        d.equity_principal_data.push(null);
+        d.loan_principal_data.push(null);
+    }
+    
+    let html = '';
+    for (const row of rows) {
+        if (row.type === 'category') {
+            html += `<tr class="category-row"><td colspan="23">${row.label}</td></tr>`;
+        } else if (row.type === 'subcat') {
+            html += `<tr class="category-row"><td colspan="23">&nbsp;&nbsp;${row.label}</td></tr>`;
+        } else if (row.type === 'subcat-indent') {
+            html += `<tr class="category-row"><td colspan="23">${row.label}</td></tr>`;
+        } else {
+            const rowData = d[row.data];
+            const cls = row.highlight ? ' class="highlight-row"' : '';
+            let labelHtml = row.label;
+            if (row.indentLabel !== undefined) {
+                labelHtml = `<span class="indent-label">${row.indentLabel}</span>${row.label}`;
+            }
+            html += `<tr${cls}><td>${labelHtml}</td>`;
+            
+            let sum = 0;
+            let hasData = false;
+            
+            for (let yr = 0; yr <= 20; yr++) {
+                const v = rowData[yr];
+                if (v !== null && v !== undefined) {
+                    hasData = true;
+                    if (row.sumType === 'normal') {
+                        sum += v;
+                    }
+                }
+                const vClass = v !== null && v !== undefined ? fmtClass(v) : '';
+                let displayVal = '-';
+                if (v !== null && v !== undefined) {
+                    if (row.isPercent) {
+                        displayVal = fmt(v * 100, row.decimals) + '%';
+                    } else {
+                        displayVal = fmt(v, row.decimals);
+                    }
+                }
+                html += `<td class="${vClass}">${displayVal}</td>`;
+            }
+            
+            // 合计列
+            if (row.sumType === 'normal' && hasData) {
+                html += `<td class="${fmtClass(sum)}">${fmt(sum, row.decimals)}</td>`;
+            } else if (row.sumType === 'lastOnly' && hasData) {
+                html += `<td>${fmt(rowData[20], row.decimals)}</td>`;
+            } else if (row.sumType === 'firstOnly' && hasData) {
+                html += `<td>${fmt(rowData[0], row.decimals)}</td>`;
+            } else {
+                html += `<td>-</td>`;
+            }
+            
+            html += `</tr>`;
+        }
+    }
+    
+    tbody.innerHTML = html;
+}
+
+// ========== 一键计算 ==========
+function doCalculate() {
+    calculateAll();
+    // 显示结果内容、隐藏空状态
+    var emptyTip = document.getElementById('empty-tip');
+    var resultContent = document.getElementById('result-content');
+    if (emptyTip) emptyTip.style.display = 'none';
+    if (resultContent) resultContent.style.display = 'block';
+    // 切到结果页
+    switchTab('result');
+    window.scrollTo(0, 0);
+}
+
+// ========== 初始化 ==========
+window.onload = function() {
+    // 页面加载时只填默认值，不自动计算，等用户点"一键计算"
+};
+</script>
+
+<script>
+// 移除平台注入的水印/标识元素（强效版）
+(function removeWatermark() {
+    var keywords = [
+        'coze', 'watermark', 'powered', 'made-by', 'brand-logo',
+        '扣子', '用扣子', '扣子做', '扣子APP', '做网页', 'coze.com',
+        'coze-logo', 'bycoze', 'coze-brand', 'coze-made'
+    ];
+    var attrKeywords = ['data-coze', 'data-watermark', 'data-brand'];
+
+    function hideEl(el) {
+        el.style.cssText = 'display:none !important; visibility:hidden !important; opacity:0 !important; width:0 !important; height:0 !important; font-size:0 !important; pointer-events:none !important;';
+    }
+
+    function checkAndRemove() {
+        var all = document.querySelectorAll('*');
+        for (var i = 0; i < all.length; i++) {
+            var el = all[i];
+            if (el === document.documentElement || el === document.body) continue;
+
+            var cls = ((el.className || '') + '').toString().toLowerCase();
+            var id = (el.id || '').toString().toLowerCase();
+            var txt = (el.textContent || '').toString().replace(/\s/g, '');
+            var tag = el.tagName.toLowerCase();
+
+            // 只处理块级/内联块/固定定位元素，排除 table/tr/td 等表格元素和主体内容
+            if (tag === 'table' || tag === 'tr' || tag === 'td' || tag === 'th' || tag === 'tbody' || tag === 'thead') continue;
+            if (el.closest && el.closest('.page')) continue; // 主内容区不碰
+
+            var matched = false;
+
+            // 检查class/id
+            for (var j = 0; j < keywords.length; j++) {
+                if (cls.indexOf(keywords[j]) > -1 || id.indexOf(keywords[j]) > -1) {
+                    matched = true;
+                    break;
+                }
+            }
+            // 检查data属性
+            if (!matched) {
+                for (var k = 0; k < attrKeywords.length; k++) {
+                    if (el.getAttribute && el.getAttribute(attrKeywords[k])) {
+                        matched = true;
+                        break;
+                    }
+                }
+            }
+            // 检查文本内容（叶子节点且文本短）
+            if (!matched && el.children && el.children.length === 0 && txt.length > 0 && txt.length < 20) {
+                for (var m = 0; m < keywords.length; m++) {
+                    if (txt.indexOf(keywords[m]) > -1) {
+                        matched = true;
+                        break;
+                    }
+                }
+            }
+            // 检查固定/绝对定位在边角的元素
+            if (!matched) {
+                var pos = el.style && el.style.position;
+                var compStyle = window.getComputedStyle ? window.getComputedStyle(el) : null;
+                if (compStyle) {
+                    pos = compStyle.position;
+                }
+                if ((pos === 'fixed' || pos === 'absolute') && txt.length > 0 && txt.length < 30) {
+                    for (var n = 0; n < keywords.length; n++) {
+                        if (txt.indexOf(keywords[n]) > -1) {
+                            matched = true;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if (matched) {
+                hideEl(el);
+                // 父节点也检查一下
+                if (el.parentElement && el.parentElement !== document.body && el.parentElement.children && el.parentElement.children.length === 1) {
+                    hideEl(el.parentElement);
+                }
+            }
+        }
+    }
+
+    // 立即执行 + 定时检查（前3秒高频，之后降频持续监控）
+    checkAndRemove();
+
+    var count = 0;
+    var fastTimer = setInterval(function() {
+        checkAndRemove();
+        count++;
+        if (count >= 20) clearInterval(fastTimer);
+    }, 200);
+
+    // 长周期监控（防止延迟注入）
+    setInterval(checkAndRemove, 2000);
+
+    // DOM变化监听
+    if (typeof MutationObserver !== 'undefined') {
+        var observer = new MutationObserver(function() {
+            checkAndRemove();
+        });
+        observer.observe(document.body, { childList: true, subtree: true, attributes: true });
+    }
+
+    // 页面可见性变化时再检查
+    document.addEventListener('visibilitychange', function() {
+        if (!document.hidden) {
+            checkAndRemove();
+            setTimeout(checkAndRemove, 500);
+        }
+    });
+})();
+</script>
+
+<script>
+// 注册 Service Worker
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function() {
+        navigator.serviceWorker.register('./service-worker.js')
+            .then(function(registration) {
+                console.log('ServiceWorker 注册成功:', registration.scope);
+                // 检测更新
+                registration.addEventListener('updatefound', function() {
+                    var installingWorker = registration.installing;
+                    installingWorker.addEventListener('statechange', function() {
+                        if (installingWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                            console.log('新版本已就绪，刷新页面生效');
+                        }
+                    });
+                });
+            })
+            .catch(function(err) {
+                console.log('ServiceWorker 注册失败:', err);
+            });
+    });
+}
+</script>
+</body>
+</html>
